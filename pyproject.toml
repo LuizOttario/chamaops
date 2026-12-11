@@ -42,6 +42,7 @@ show_missing = true
 dev = [
     "django-debug-toolbar>=9.0.0",
     "factory-boy>=3.3.3",
+    "freezegun>=1.5.5",
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
