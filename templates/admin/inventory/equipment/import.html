@@ -1,0 +1,23 @@
+{% extends "admin/base_site.html" %}
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">Início</a> &rsaquo;
+  <a href="{% url 'admin:inventory_equipment_changelist' %}">Equipamentos</a> &rsaquo; Importar CSV
+</div>
+{% endblock %}
+{% block content %}
+<p>Colunas aceitas: {% for column in columns %}<code>{{ column }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}.</p>
+<p>Obrigatórias: {{ required|join:", " }}. Datas em dd/mm/aaaa; responsável pelo e-mail. Se houver qualquer erro, nada é importado.</p>
+{% if errors %}
+<p class="errornote">Nada foi importado. Corrija {{ errors|length }} erro{{ errors|pluralize }} e envie de novo.</p>
+<table>
+  <thead><tr><th scope="col">Linha</th><th scope="col">Erro</th></tr></thead>
+  <tbody>{% for line, message in errors %}<tr><td>{{ line }}</td><td>{{ message }}</td></tr>{% endfor %}</tbody>
+</table>
+{% endif %}
+<form method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <div class="submit-row"><input type="submit" class="default" value="Importar"></div>
+</form>
+{% endblock %}

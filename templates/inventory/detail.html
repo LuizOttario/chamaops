@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}{{ equipment.asset_tag }} · ChamaOps{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="ticket-code">{{ equipment.asset_tag }}</p>
+    <h1>{{ equipment.get_type_display }} {{ equipment.brand }} {{ equipment.model }}</h1>
+  </div>
+  <div><a class="btn btn-primary" href="{% url 'equipment-edit' equipment.pk %}">Editar ou transferir</a></div>
+</div>
+<div class="ticket-body">
+  <div>
+    <section class="panel">
+      <h2>Chamados</h2>
+      <p><strong>{{ recent_tickets }} chamado{{ recent_tickets|pluralize }}</strong> nos últimos 3 meses.</p>
+      {% if tickets %}
+      <ul class="plain">
+        {% for ticket in tickets %}
+        <li><a href="{{ ticket.get_absolute_url }}">{{ ticket.code }} {{ ticket.title }}</a> <small>{{ ticket.get_status_display }}, aberto em {{ ticket.opened_at|date:"d/m/Y" }}</small></li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </section>
+    <section>
+      <h2>Movimentações</h2>
+      <ol class="timeline">
+        {% for movement in movements %}
+        <li class="entry">
+          <p class="entry-meta">{{ movement.created_at|date:"d/m/Y H:i" }}, por {{ movement.actor|default_if_none:"importação" }}</p>
+          {% if movement.is_entry %}
+          <p class="entry-note">Entrou no inventário em {{ movement.to_unit }}</p>
+          {% else %}
+          {% for field, old, new in movement.changes %}<p class="entry-note"><strong>{{ field|capfirst }}</strong>: {{ old|default:"ninguém" }} → {{ new|default:"ninguém" }}</p>{% endfor %}
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ol>
+    </section>
+  </div>
+  <aside>
+    <section class="panel">
+      <h2>Ficha</h2>
+      <dl class="facts">
+        <dt>Situação</dt><dd>{{ equipment.get_status_display }}</dd>
+        <dt>Unidade</dt><dd>{{ equipment.unit }}</dd>
+        {% if equipment.sector %}<dt>Setor</dt><dd>{{ equipment.sector }}</dd>{% endif %}
+        <dt>Responsável</dt><dd>{{ equipment.responsible|default_if_none:"Ninguém" }}</dd>
+        {% if equipment.serial_number %}<dt>Número de série</dt><dd>{{ equipment.serial_number }}</dd>{% endif %}
+        {% if equipment.hostname %}<dt>Hostname</dt><dd>{{ equipment.hostname }}</dd>{% endif %}
+        {% if equipment.ip_address %}<dt>IP</dt><dd>{{ equipment.ip_address }}</dd>{% endif %}
+        {% if equipment.mac_address %}<dt>MAC</dt><dd>{{ equipment.mac_address }}</dd>{% endif %}
+        {% if equipment.operating_system %}<dt>Sistema operacional</dt><dd>{{ equipment.operating_system }}</dd>{% endif %}
+        {% if equipment.purchased_on %}<dt>Comprado em</dt><dd>{{ equipment.purchased_on|date:"d/m/Y" }}</dd>{% endif %}
+        {% if equipment.warranty_until %}<dt>Garantia até</dt><dd>{{ equipment.warranty_until|date:"d/m/Y" }}</dd>{% endif %}
+      </dl>
+      {% if equipment.notes %}<div class="prose">{{ equipment.notes|linebreaks }}</div>{% endif %}
+    </section>
+  </aside>
+</div>
+{% endblock %}

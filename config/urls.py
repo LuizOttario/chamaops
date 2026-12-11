@@ -13,6 +13,7 @@ urlpatterns = [
     path("perfil/", ProfileView.as_view(), name="profile"),
     path("health/", health, name="health"),
     path("", include("apps.tickets.urls")),
+    path("", include("apps.inventory.urls")),
     path("admin/", admin.site.urls),
 ]
 

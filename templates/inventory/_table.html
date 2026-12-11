@@ -1,0 +1,39 @@
+<section id="resultado" aria-live="polite">
+  {% if page.object_list %}
+  <div class="result-head">
+    <p class="count">{{ page.paginator.count }} equipamento{{ page.paginator.count|pluralize }}</p>
+    <a href="{% url 'equipment-export' %}{% querystring page=None %}">Exportar CSV</a>
+  </div>
+  <div class="table-wrap">
+    <table class="grid">
+      <thead>
+        <tr>
+          <th scope="col">Patrimônio</th>
+          <th scope="col">Equipamento</th>
+          <th scope="col">Rede</th>
+          <th scope="col">Situação</th>
+          <th scope="col">Local</th>
+          <th scope="col">Responsável</th>
+          <th scope="col">Garantia</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in page %}
+        <tr>
+          <td class="nowrap"><a class="ticket-link" href="{{ item.get_absolute_url }}">{{ item.asset_tag }}</a></td>
+          <td>{{ item.get_type_display }}<small>{{ item.brand }} {{ item.model }}</small></td>
+          <td>{{ item.hostname }}<small>{{ item.ip_address|default_if_none:"" }}</small></td>
+          <td class="nowrap">{{ item.get_status_display }}</td>
+          <td>{{ item.unit }}<small>{{ item.sector|default_if_none:"" }}</small></td>
+          <td>{{ item.responsible|default_if_none:"" }}</td>
+          <td class="nowrap">{{ item.warranty_until|date:"d/m/Y" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "_pager.html" %}
+  {% else %}
+  <p class="empty">Nenhum equipamento com esses filtros.</p>
+  {% endif %}
+</section>

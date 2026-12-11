@@ -18,6 +18,7 @@
       {% with current=request.resolver_match.url_name %}
       <nav class="rail-nav" aria-label="Principal">
         {% if user.is_support %}<a href="{% url 'queue' %}"{% if current == "queue" %} aria-current="page"{% endif %}>Fila de atendimento</a>{% endif %}
+        {% if user.is_support %}<a href="{% url 'equipment-list' %}"{% if current == "equipment-list" %} aria-current="page"{% endif %}>Inventário</a>{% endif %}
         <a href="{% url 'my-tickets' %}"{% if current == "my-tickets" %} aria-current="page"{% endif %}>Meus chamados</a>
         <a href="{% url 'ticket-open' %}"{% if current == "ticket-open" %} aria-current="page"{% endif %}>Abrir chamado</a>
         <a href="{% url 'profile' %}"{% if current == "profile" %} aria-current="page"{% endif %}>Meu perfil</a>

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Inventário · ChamaOps{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Inventário</h1>
+  <a class="btn btn-primary" href="{% url 'equipment-create' %}">Cadastrar equipamento</a>
+</div>
+<ul class="alerts" aria-label="Garantias a vencer">
+  {% for days, count in warranty %}<li><a href="?warranty={{ days }}"><strong>{{ count }}</strong> garantia{{ count|pluralize }} vence{{ count|pluralize:",m" }} em {{ days }} dias</a></li>{% endfor %}
+</ul>
+<form class="filters" method="get" hx-get="{% url 'equipment-list' %}" hx-target="#resultado" hx-swap="outerHTML" hx-push-url="true" hx-trigger="submit, change, input changed delay:300ms from:#id_q">
+  {% for field in form %}
+  <div>
+    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {{ field }}
+  </div>
+  {% endfor %}
+  <noscript><button class="btn btn-primary" type="submit">Filtrar</button></noscript>
+</form>
+{% include "inventory/_table.html" %}
+{% endblock %}

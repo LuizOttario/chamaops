@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{% if equipment.pk %}Editar {{ equipment.asset_tag }}{% else %}Cadastrar equipamento{% endif %} · ChamaOps{% endblock %}
+{% block content %}
+<h1>{% if equipment.pk %}Editar equipamento{% else %}Cadastrar equipamento{% endif %}</h1>
+<form method="post">
+  {% csrf_token %}
+  {% for error in form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endfor %}
+  <div class="fields">
+    {% for field in form %}{% include "_field.html" %}{% endfor %}
+  </div>
+  <button class="btn btn-primary" type="submit">Salvar</button>
+</form>
+{% endblock %}
