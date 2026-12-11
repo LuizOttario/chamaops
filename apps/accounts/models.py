@@ -72,3 +72,7 @@ class User(AbstractUser):
     @property
     def is_support(self) -> bool:
         return self.role != self.Role.REQUESTER
+
+    @property
+    def can_see_dashboard(self) -> bool:
+        return self.role in {self.Role.SUPERVISOR, self.Role.ADMIN}

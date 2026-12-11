@@ -24,6 +24,7 @@ INSTALLED_APPS = [
     "apps.sla",
     "apps.inventory",
     "apps.tickets",
+    "apps.dashboard",
 ]
 
 MIDDLEWARE = [
