@@ -6,7 +6,7 @@ O painel soma meses de chamados e precisa responder rápido. O supervisor só po
 ## Decisão
 - Cada indicador é uma função que recebe o recorte (usuário, período, unidade) e agrega no PostgreSQL.
 - O recorte parte das mesmas regras de acesso das telas, então nenhum indicador precisa repetir a permissão.
-- Os gráficos leem `/api/v1/metrics/<indicador>/`, o mesmo endereço que a API oferece.
+- Os gráficos leem `/api/v1/metrics/<indicador>/`, que também faz parte da API pública.
 - Um teste fixa o número de consultas de cada indicador.
 
 ## Alternativas
