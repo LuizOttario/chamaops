@@ -68,3 +68,7 @@ class User(AbstractUser):
 
     def __str__(self) -> str:
         return self.get_full_name() or self.email
+
+    @property
+    def is_support(self) -> bool:
+        return self.role != self.Role.REQUESTER

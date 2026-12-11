@@ -21,6 +21,7 @@ INSTALLED_APPS = [
     "apps.core",
     "apps.organization",
     "apps.accounts",
+    "apps.tickets",
 ]
 
 MIDDLEWARE = [
@@ -75,6 +76,9 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "static"]
+
+# Sem MEDIA_URL: os anexos saem por uma view que confere a permissão.
+MEDIA_ROOT = BASE_DIR / "media"
 
 EMAIL_CONFIG = env.email("EMAIL_URL", default="consolemail://")
 vars().update(EMAIL_CONFIG)
