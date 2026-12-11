@@ -1,0 +1,50 @@
+[project]
+name = "chamaops"
+version = "0.1.0"
+description = "Sistema de chamados e inventário de TI"
+requires-python = ">=3.12"
+dependencies = [
+    "django>=5.2,<5.3",
+    "django-environ>=0.14.0",
+    "gunicorn>=27.0.1",
+    "psycopg[binary]>=3.3.10",
+    "whitenoise>=6.12.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["*/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "DJ", "S", "PT", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/*" = ["S101", "S105", "S106"]
+"config/settings/*" = ["F403", "F405"]
+"config/settings/test.py" = ["S105"]
+
+[tool.pytest.ini_options]
+addopts = "--ds=config.settings.test"
+python_files = ["test_*.py"]
+
+[tool.coverage.run]
+source = ["apps"]
+omit = ["*/migrations/*", "*/tests/*"]
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true
+
+[dependency-groups]
+dev = [
+    "django-debug-toolbar>=9.0.0",
+    "factory-boy>=3.3.3",
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "pytest-django>=4.14.0",
+    "ruff>=0.17.7",
+]

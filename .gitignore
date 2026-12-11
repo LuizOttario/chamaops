@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.coverage
+htmlcov/
+.pytest_cache/
+.ruff_cache/
+/staticfiles/
+/media/
+.vscode/
+.idea/
+
+# Anotações pessoais de estudo
+docs/ESTUDO.md
