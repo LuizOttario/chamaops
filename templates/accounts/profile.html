@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Meu perfil · ChamaOps{% endblock %}
+{% block content %}
+<h1>Meu perfil</h1>
+<dl class="sheet">
+  <div><dt>Nome</dt><dd>{{ user.get_full_name|default:"Não informado" }}</dd></div>
+  <div><dt>E-mail</dt><dd>{{ user.email }}</dd></div>
+  <div><dt>Perfil</dt><dd>{{ user.get_role_display }}</dd></div>
+  <div><dt>Unidade</dt><dd>{{ user.unit|default_if_none:"Não informada" }}</dd></div>
+  <div><dt>Setor</dt><dd>{{ user.sector|default_if_none:"Não informado" }}</dd></div>
+</dl>
+{% endblock %}

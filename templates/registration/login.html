@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Entrar · ChamaOps{% endblock %}
+{% block body %}
+<main class="login">
+  <section class="login-intro">
+    <p class="brand">Chama<span>Ops</span></p>
+    <p class="login-lead">Chamados e equipamentos de TI de todas as filiais, num lugar só.</p>
+  </section>
+  <section class="login-panel">
+    <form method="post" novalidate>
+      <h1>Entrar</h1>
+      {% csrf_token %}
+      {% if form.errors %}
+      <div class="alert alert-danger" role="alert" id="login-error">
+        {% for error in form.non_field_errors %}{{ error }}{% empty %}Informe o e-mail e a senha.{% endfor %}
+      </div>
+      {% endif %}
+      <div class="mb-3">
+        <label class="form-label" for="id_username">E-mail</label>
+        <input class="form-control" type="email" name="username" id="id_username" value="{{ form.username.value|default_if_none:'' }}" autocomplete="username" required autofocus{% if form.errors %} aria-describedby="login-error"{% endif %}>
+      </div>
+      <div class="mb-4">
+        <label class="form-label" for="id_password">Senha</label>
+        <input class="form-control" type="password" name="password" id="id_password" autocomplete="current-password" required{% if form.errors %} aria-describedby="login-error"{% endif %}>
+      </div>
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="btn btn-primary w-100" type="submit">Entrar</button>
+    </form>
+  </section>
+</main>
+{% endblock %}

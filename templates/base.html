@@ -1,0 +1,44 @@
+{% load static %}<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}ChamaOps{% endblock %}</title>
+  <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+  {% block body %}
+  <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
+  <div class="shell">
+    <header class="rail">
+      <a class="brand" href="{% url 'home' %}">Chama<span>Ops</span></a>
+      {% with current=request.resolver_match.url_name %}
+      <nav class="rail-nav" aria-label="Principal">
+        <a href="{% url 'home' %}"{% if current == "home" %} aria-current="page"{% endif %}>Início</a>
+        <a href="{% url 'profile' %}"{% if current == "profile" %} aria-current="page"{% endif %}>Meu perfil</a>
+        {% if user.is_staff %}<a href="{% url 'admin:index' %}">Administração</a>{% endif %}
+      </nav>
+      {% endwith %}
+      <div class="rail-user">
+        <div class="rail-identity">
+          <strong>{{ user }}</strong>
+          <small>{{ user.get_role_display }}{% if user.unit %} · {{ user.unit }}{% endif %}</small>
+        </div>
+        <form method="post" action="{% url 'logout' %}">
+          {% csrf_token %}
+          <button type="submit" class="rail-logout">Sair</button>
+        </form>
+      </div>
+    </header>
+    <main id="conteudo" class="content" tabindex="-1">
+      {% for message in messages %}
+      <div class="alert alert-{% if message.level_tag == 'error' %}danger{% else %}{{ message.level_tag }}{% endif %}" role="status">{{ message }}</div>
+      {% endfor %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+  {% endblock %}
+</body>
+</html>

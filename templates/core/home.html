@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Início · ChamaOps{% endblock %}
+{% block content %}
+<h1>Olá, {{ user.first_name|default:user.email }}</h1>
+<p class="lead-text">Você entrou como {{ user.get_role_display|lower }}{% if user.unit %}, na unidade {{ user.unit }}{% endif %}.</p>
+{% endblock %}
