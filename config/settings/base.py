@@ -22,6 +22,7 @@ INSTALLED_APPS = [
     "apps.organization",
     "apps.accounts",
     "apps.sla",
+    "apps.inventory",
     "apps.tickets",
 ]
 
