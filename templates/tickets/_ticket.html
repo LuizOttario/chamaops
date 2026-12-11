@@ -30,7 +30,7 @@
           {% else %}
           <li class="entry">
             <p class="entry-meta">
-              {% if item.old_value %}<strong>{{ item.get_field_display }}</strong>: {{ item.old_label }} → {{ item.new_label }}{% else %}<strong>{{ item.get_field_display }}</strong>: {{ item.new_label }}{% endif %}
+              {% if item.old_value %}<strong>{{ item.get_field_display }}</strong>: {{ item.old_label }} → {{ item.new_label|default:"nenhum" }}{% else %}<strong>{{ item.get_field_display }}</strong>: {{ item.new_label }}{% endif %}
               por {{ item.actor|default_if_none:"sistema" }} em <time datetime="{{ item.created_at|date:'c' }}">{{ item.created_at|date:"d/m/Y H:i" }}</time>
             </p>
             {% if item.note %}<p class="entry-note">Motivo: {{ item.note }}</p>{% endif %}
@@ -45,8 +45,8 @@
         <h2>Comentar</h2>
         <form class="stack" method="post" action="{% url 'ticket-comment' ticket.code %}" hx-post="{% url 'ticket-comment' ticket.code %}" hx-encoding="multipart/form-data" enctype="multipart/form-data">
           {% csrf_token %}
-          {% include "tickets/_field.html" with field=comment_form.body %}
-          {% include "tickets/_field.html" with field=comment_form.files %}
+          {% include "_field.html" with field=comment_form.body %}
+          {% include "_field.html" with field=comment_form.files %}
           {% if "add-note" in actions %}
           <div class="form-check">
             {{ comment_form.is_internal }}
@@ -74,7 +74,7 @@
           <summary>{{ action.label }}</summary>
           <form class="stack" method="post" action="{% url 'ticket-action' ticket.code action.value %}" hx-post="{% url 'ticket-action' ticket.code action.value %}">
             {% csrf_token %}
-            {% for field in form %}{% include "tickets/_field.html" %}{% endfor %}
+            {% for field in form %}{% include "_field.html" %}{% endfor %}
             <button class="btn btn-primary" type="submit">{{ action.label }}</button>
           </form>
         </details>
@@ -102,6 +102,7 @@
           <dt>Unidade</dt><dd>{{ ticket.unit }}</dd>
           <dt>Técnico</dt><dd>{{ ticket.technician|default_if_none:"Sem técnico" }}</dd>
           <dt>Categoria</dt><dd>{{ ticket.category }}</dd>
+          {% if ticket.equipment %}<dt>Equipamento</dt><dd>{% if can_see_equipment %}<a href="{{ ticket.equipment.get_absolute_url }}">{{ ticket.equipment }}</a>{% else %}{{ ticket.equipment }}{% endif %}</dd>{% endif %}
           <dt>Impacto</dt><dd>{{ ticket.get_impact_display }}</dd>
           <dt>Urgência</dt><dd>{{ ticket.get_urgency_display }}</dd>
           <dt>Aberto em</dt><dd>{{ ticket.opened_at|date:"d/m/Y H:i" }}</dd>

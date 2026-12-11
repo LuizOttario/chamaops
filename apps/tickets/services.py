@@ -8,6 +8,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.accounts.models import User
+from apps.inventory.models import Equipment
 
 from . import policies, sla
 from .exceptions import InvalidTransitionError, TicketError
@@ -46,10 +47,13 @@ def open_ticket(
     category: Category,
     impact: str,
     urgency: str,
+    equipment: Equipment | None = None,
     files: Iterable[File] = (),
 ) -> Ticket:
     if requester.unit_id is None:
         raise TicketError("Seu usuário não tem unidade. Peça ao administrador para definir uma.")
+    if equipment and equipment.responsible_id != requester.pk:
+        raise TicketError("Escolha um equipamento sob sua responsabilidade.")
     now = timezone.now()
     ticket = Ticket.objects.create(
         code=_next_code(timezone.localtime(now).year),
@@ -61,6 +65,7 @@ def open_ticket(
         priority=calculate_priority(impact, urgency),
         requester=requester,
         unit_id=requester.unit_id,
+        equipment=equipment,
         opened_at=now,
     )
     sla.retarget(ticket)
@@ -105,6 +110,24 @@ def classify(*, ticket: Ticket, user: User, impact: str, urgency: str) -> Ticket
     if not ticket.priority_overridden:
         _set_field(ticket, user, Field.PRIORITY, calculate_priority(impact, urgency))
     ticket.save()
+    return ticket
+
+
+@transaction.atomic
+def link_equipment(*, ticket: Ticket, user: User, asset_tag: str) -> Ticket:
+    ticket = _begin(ticket, user, Action.LINK_EQUIPMENT)
+    equipment = None
+    if asset_tag := asset_tag.strip():
+        equipment = Equipment.objects.filter(
+            asset_tag__iexact=asset_tag, unit=ticket.unit_id
+        ).first()
+        if equipment is None:
+            raise TicketError(f"Nenhum equipamento {asset_tag} na unidade do chamado.")
+    if ticket.equipment != equipment:
+        old, new = (item.asset_tag if item else "" for item in (ticket.equipment, equipment))
+        ticket.equipment = equipment
+        ticket.save()
+        _log(ticket, user, Field.EQUIPMENT, old, new)
     return ticket
 
 

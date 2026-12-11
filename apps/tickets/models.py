@@ -87,6 +87,14 @@ class Ticket(models.Model):
     unit = models.ForeignKey(
         "organization.Unit", verbose_name=_("unidade"), on_delete=models.PROTECT
     )
+    equipment = models.ForeignKey(
+        "inventory.Equipment",
+        verbose_name=_("equipamento"),
+        on_delete=models.PROTECT,
+        related_name="tickets",
+        null=True,
+        blank=True,
+    )
     opened_at = models.DateTimeField(_("aberto em"), default=timezone.now)
     # Prazos copiados da política: editá-la só afeta chamados novos. Nulos se não há SLA.
     response_target_minutes = models.PositiveIntegerField(null=True, editable=False)
@@ -160,6 +168,7 @@ class TicketEvent(models.Model):
         PRIORITY = "priority", _("Prioridade")
         IMPACT = "impact", _("Impacto")
         URGENCY = "urgency", _("Urgência")
+        EQUIPMENT = "equipment", _("Equipamento")
 
     CHOICES = {
         Field.STATUS: Status,

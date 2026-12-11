@@ -46,6 +46,7 @@ class Action(models.TextChoices):
     CLOSE = "close", _("Confirmar solução")
     REOPEN = "reopen", _("Reabrir")
     CANCEL = "cancel", _("Cancelar chamado")
+    LINK_EQUIPMENT = "link-equipment", _("Vincular equipamento")
     CLASSIFY = "classify", _("Corrigir classificação")
     OVERRIDE_PRIORITY = "override-priority", _("Definir prioridade")
     COMMENT = "comment", _("Comentar")
@@ -77,7 +78,7 @@ def state_allows(action: str, ticket: Ticket) -> bool:
             return ticket.status in {Status.NEW, Status.REOPENED}
         case Action.RESUME:
             return ticket.status in {Status.WAITING_USER, Status.WAITING_THIRD_PARTY}
-        case Action.ASSIGN | Action.CLASSIFY | Action.OVERRIDE_PRIORITY:
+        case Action.ASSIGN | Action.CLASSIFY | Action.OVERRIDE_PRIORITY | Action.LINK_EQUIPMENT:
             return ticket.status not in INACTIVE
         case Action.COMMENT | Action.ADD_NOTE:
             return ticket.status not in FINISHED

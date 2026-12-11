@@ -4,27 +4,14 @@ from django.db.models.functions import Coalesce
 from django.utils.translation import gettext_lazy as _
 
 from apps.accounts.models import User
+from apps.core.forms import StyledFormMixin
+from apps.inventory.models import Equipment
 from apps.sla.calculator import Situation
 
 from .models import Category, Comment, Level, Priority, Status, Ticket
 from .policies import assignable_technicians
 from .transitions import INACTIVE
 from .validators import validate_attachment
-
-
-class StyledFormMixin:
-    """Aplica as classes do Bootstrap aos campos."""
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        for field in self.fields.values():
-            if isinstance(field.widget, forms.CheckboxInput):
-                css = "form-check-input"
-            elif isinstance(field.widget, forms.Select):
-                css = "form-select"
-            else:
-                css = "form-control"
-            field.widget.attrs["class"] = css
 
 
 class MultipleFileInput(forms.ClearableFileInput):
@@ -71,10 +58,15 @@ class OpenTicketForm(StyledFormMixin, forms.ModelForm):
 
     class Meta:
         model = Ticket
-        fields = ["title", "description", "category", "impact", "urgency"]
+        fields = ["title", "description", "category", "equipment", "impact", "urgency"]
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, user: User, **kwargs):
         super().__init__(*args, **kwargs)
+        own = user.equipment.exclude(status=Equipment.Status.DISCARDED)
+        if own.exists():
+            self.fields["equipment"].queryset = own
+        else:
+            del self.fields["equipment"]
         # Cada categoria principal seguida das suas subcategorias.
         self.fields["category"].queryset = Category.objects.select_related("parent").order_by(
             Coalesce("parent__name", "name"), F("parent").asc(nulls_first=True), "name"
@@ -108,6 +100,12 @@ class ClassifyForm(StyledFormMixin, forms.Form):
 class OverridePriorityForm(StyledFormMixin, forms.Form):
     priority = forms.ChoiceField(label=_("Prioridade"), choices=Priority)
     reason = forms.CharField(label=_("Justificativa"))
+
+
+class LinkEquipmentForm(StyledFormMixin, forms.Form):
+    asset_tag = forms.CharField(
+        label=_("Patrimônio"), required=False, help_text=_("Em branco, desfaz o vínculo.")
+    )
 
 
 class CancelForm(StyledFormMixin, forms.Form):

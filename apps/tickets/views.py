@@ -6,6 +6,9 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.cache import patch_vary_headers
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
+from apps.core.http import is_htmx
+from apps.inventory.policies import visible_equipment
+
 from . import policies, services, sla
 from .exceptions import TicketError
 from .forms import (
@@ -13,6 +16,7 @@ from .forms import (
     CancelForm,
     ClassifyForm,
     CommentForm,
+    LinkEquipmentForm,
     OpenTicketForm,
     OverridePriorityForm,
     QueueFilterForm,
@@ -24,15 +28,10 @@ PAGE_SIZE = 20
 ACTION_FORMS = {
     Action.ASSIGN: AssignForm,
     Action.CLASSIFY: ClassifyForm,
+    Action.LINK_EQUIPMENT: LinkEquipmentForm,
     Action.OVERRIDE_PRIORITY: OverridePriorityForm,
     Action.CANCEL: CancelForm,
 }
-
-
-def _is_htmx(request: HttpRequest) -> bool:
-    # Ao voltar no histórico, o HTMX pede a página inteira.
-    headers = request.headers
-    return "HX-Request" in headers and "HX-History-Restore-Request" not in headers
 
 
 def _page(request: HttpRequest, tickets):
@@ -53,7 +52,7 @@ def queue(request: HttpRequest) -> HttpResponse:
     form = QueueFilterForm(request.GET)
     tickets = sla.with_sla(policies.visible_tickets(request.user))
     page = _page(request, form.apply(tickets, request.user))
-    template = "tickets/_table.html" if _is_htmx(request) else "tickets/queue.html"
+    template = "tickets/_table.html" if is_htmx(request) else "tickets/queue.html"
     context = {"page": page, "form": form, "show_requester": True, "paused": PAUSED}
     response = render(request, template, context)
     patch_vary_headers(response, ["HX-Request"])
@@ -62,7 +61,7 @@ def queue(request: HttpRequest) -> HttpResponse:
 
 @require_http_methods(["GET", "POST"])
 def open_ticket(request: HttpRequest) -> HttpResponse:
-    form = OpenTicketForm(request.POST or None, request.FILES or None)
+    form = OpenTicketForm(request.POST or None, request.FILES or None, user=request.user)
     if request.method == "POST" and form.is_valid():
         try:
             ticket = services.open_ticket(requester=request.user, **form.cleaned_data)
@@ -99,6 +98,8 @@ def perform(request: HttpRequest, code: str, action: str) -> HttpResponse:
                 services.assign(ticket=ticket, user=request.user, **data)
             case Action.CLASSIFY:
                 services.classify(ticket=ticket, user=request.user, **data)
+            case Action.LINK_EQUIPMENT:
+                services.link_equipment(ticket=ticket, user=request.user, **data)
             case Action.OVERRIDE_PRIORITY:
                 services.override_priority(ticket=ticket, user=request.user, **data)
             case _:
@@ -131,7 +132,7 @@ def attachment(request: HttpRequest, pk: int) -> FileResponse:
 
 def _get_ticket(request: HttpRequest, code: str) -> Ticket:
     tickets = policies.visible_tickets(request.user).select_related(
-        "category__parent", "requester", "technician", "unit"
+        "category__parent", "requester", "technician", "unit", "equipment"
     )
     return get_object_or_404(tickets, code=code)
 
@@ -147,6 +148,9 @@ def _context(request: HttpRequest, code: str, **extra) -> dict:
     return {
         "ticket": ticket,
         "timeline": sorted(timeline, key=lambda item: item.created_at),
+        "can_see_equipment": visible_equipment(request.user)
+        .filter(pk=ticket.equipment_id)
+        .exists(),
         "deadlines": sla.summary(ticket),
         "is_paused": ticket.status in PAUSED,
         "attachments": ticket.attachments.filter(comment=None),
@@ -174,11 +178,12 @@ def _initial(action: str, ticket: Ticket) -> dict:
         "impact": ticket.impact,
         "urgency": ticket.urgency,
         "priority": ticket.priority,
+        "asset_tag": ticket.equipment.asset_tag if ticket.equipment else "",
     }
 
 
 def _respond(request: HttpRequest, code: str, error: str = "", **extra) -> HttpResponse:
-    if _is_htmx(request):
+    if is_htmx(request):
         context = _context(request, code, error=error, **extra)
         return render(request, "tickets/_ticket.html", context)
     if error:

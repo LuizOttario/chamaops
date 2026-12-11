@@ -58,7 +58,7 @@ def has_permission(user: User, action: str, ticket: Ticket) -> bool:
             return is_requester or is_team(user, ticket)
         case Action.CANCEL:
             return handles(user, ticket)
-        case Action.CLASSIFY | Action.ADD_NOTE:
+        case Action.CLASSIFY | Action.ADD_NOTE | Action.LINK_EQUIPMENT:
             return is_team(user, ticket)
         case Action.COMMENT:
             return is_requester or is_team(user, ticket)
