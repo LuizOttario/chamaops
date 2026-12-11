@@ -1,0 +1,5 @@
+{% if files %}
+<ul class="files">
+  {% for file in files %}<li><a href="{% url 'ticket-attachment' file.pk %}">{{ file.original_name }}</a></li>{% endfor %}
+</ul>
+{% endif %}

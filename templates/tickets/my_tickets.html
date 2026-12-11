@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Meus chamados · ChamaOps{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Meus chamados</h1>
+  <a class="btn btn-primary" href="{% url 'ticket-open' %}">Abrir chamado</a>
+</div>
+{% include "tickets/_table.html" with empty="Você ainda não abriu nenhum chamado." %}
+{% endblock %}

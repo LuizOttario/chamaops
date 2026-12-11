@@ -16,7 +16,7 @@ def login(client, email, password=PASSWORD):
 @pytest.mark.parametrize("email", ["ana@example.com", "ANA@Example.com"])
 def test_login_by_email_ignores_case(client, email):
     UserFactory(email="ana@example.com")
-    assertRedirects(login(client, email), reverse("home"))
+    assertRedirects(login(client, email), reverse("home"), target_status_code=302)
 
 
 def test_wrong_password_shows_error(client):
@@ -68,5 +68,5 @@ def test_profile_shows_user_data(client):
 @pytest.mark.parametrize(("is_staff", "expected"), [(True, True), (False, False)])
 def test_admin_link_only_for_staff(client, is_staff, expected):
     client.force_login(UserFactory(is_staff=is_staff))
-    html = client.get(reverse("home")).content.decode()
+    html = client.get(reverse("profile")).content.decode()
     assert (reverse("admin:index") in html) is expected

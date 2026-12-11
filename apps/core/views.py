@@ -1,11 +1,11 @@
 from django.contrib.auth.decorators import login_not_required
 from django.db import DatabaseError, connection
-from django.http import HttpRequest, JsonResponse
-from django.views.generic import TemplateView
+from django.http import HttpRequest, HttpResponse, JsonResponse
+from django.shortcuts import redirect
 
 
-class HomeView(TemplateView):
-    template_name = "core/home.html"
+def home(request: HttpRequest) -> HttpResponse:
+    return redirect("queue" if request.user.is_support else "my-tickets")
 
 
 @login_not_required

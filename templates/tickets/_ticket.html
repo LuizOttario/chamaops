@@ -1,0 +1,102 @@
+<article id="chamado" hx-target="this" hx-swap="outerHTML" hx-disabled-elt="find button">
+  {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+  <header class="ticket-head">
+    <p class="ticket-code">{{ ticket.code }}</p>
+    <h1>{{ ticket.title }}</h1>
+    <p>
+      <span class="status status-{{ ticket.status }}">{{ ticket.get_status_display }}</span>
+      <span class="prio prio-{{ ticket.priority }}">{{ ticket.get_priority_display }}</span>
+    </p>
+  </header>
+
+  <div class="ticket-body">
+    <div>
+      <section class="panel">
+        <h2>Descrição</h2>
+        <div class="prose">{{ ticket.description|linebreaks }}</div>
+        {% include "tickets/_attachments.html" with files=attachments %}
+      </section>
+
+      <section>
+        <h2>Histórico</h2>
+        <ol class="timeline">
+          {% for item in timeline %}
+          {% if item.body %}
+          <li class="entry entry-comment{% if item.is_internal %} entry-internal{% endif %}">
+            <p class="entry-meta"><strong>{{ item.author }}</strong> {% if item.is_internal %}escreveu uma nota interna{% else %}comentou{% endif %} em <time datetime="{{ item.created_at|date:'c' }}">{{ item.created_at|date:"d/m/Y H:i" }}</time></p>
+            <div class="prose">{{ item.body|linebreaks }}</div>
+            {% include "tickets/_attachments.html" with files=item.attachments.all %}
+          </li>
+          {% else %}
+          <li class="entry">
+            <p class="entry-meta">
+              {% if item.old_value %}<strong>{{ item.get_field_display }}</strong>: {{ item.old_label }} → {{ item.new_label }}{% else %}<strong>{{ item.get_field_display }}</strong>: {{ item.new_label }}{% endif %}
+              por {{ item.actor|default_if_none:"sistema" }} em <time datetime="{{ item.created_at|date:'c' }}">{{ item.created_at|date:"d/m/Y H:i" }}</time>
+            </p>
+            {% if item.note %}<p class="entry-note">Motivo: {{ item.note }}</p>{% endif %}
+          </li>
+          {% endif %}
+          {% endfor %}
+        </ol>
+      </section>
+
+      {% if "comment" in actions or "add-note" in actions %}
+      <section class="panel">
+        <h2>Comentar</h2>
+        <form class="stack" method="post" action="{% url 'ticket-comment' ticket.code %}" hx-post="{% url 'ticket-comment' ticket.code %}" hx-encoding="multipart/form-data" enctype="multipart/form-data">
+          {% csrf_token %}
+          {% include "tickets/_field.html" with field=comment_form.body %}
+          {% include "tickets/_field.html" with field=comment_form.files %}
+          {% if "add-note" in actions %}
+          <div class="form-check">
+            {{ comment_form.is_internal }}
+            <label class="form-check-label" for="{{ comment_form.is_internal.id_for_label }}">{{ comment_form.is_internal.label }}</label>
+          </div>
+          {% endif %}
+          <div><button class="btn btn-primary" type="submit">Enviar</button></div>
+        </form>
+      </section>
+      {% endif %}
+    </div>
+
+    <aside>
+      {% if simple_actions or form_actions %}
+      <section class="panel actions">
+        <h2>Ações</h2>
+        {% for action in simple_actions %}
+        <form method="post" action="{% url 'ticket-action' ticket.code action.value %}" hx-post="{% url 'ticket-action' ticket.code action.value %}">
+          {% csrf_token %}
+          <button class="btn w-100 {% if forloop.first %}btn-primary{% else %}btn-outline-secondary{% endif %}" type="submit">{{ action.label }}</button>
+        </form>
+        {% endfor %}
+        {% for action, form in form_actions %}
+        <details>
+          <summary>{{ action.label }}</summary>
+          <form class="stack" method="post" action="{% url 'ticket-action' ticket.code action.value %}" hx-post="{% url 'ticket-action' ticket.code action.value %}">
+            {% csrf_token %}
+            {% for field in form %}{% include "tickets/_field.html" %}{% endfor %}
+            <button class="btn btn-primary" type="submit">{{ action.label }}</button>
+          </form>
+        </details>
+        {% endfor %}
+      </section>
+      {% endif %}
+
+      <section class="panel">
+        <h2>Detalhes</h2>
+        <dl class="facts">
+          <dt>Solicitante</dt><dd>{{ ticket.requester }}</dd>
+          <dt>Unidade</dt><dd>{{ ticket.unit }}</dd>
+          <dt>Técnico</dt><dd>{{ ticket.technician|default_if_none:"Sem técnico" }}</dd>
+          <dt>Categoria</dt><dd>{{ ticket.category }}</dd>
+          <dt>Impacto</dt><dd>{{ ticket.get_impact_display }}</dd>
+          <dt>Urgência</dt><dd>{{ ticket.get_urgency_display }}</dd>
+          <dt>Aberto em</dt><dd>{{ ticket.opened_at|date:"d/m/Y H:i" }}</dd>
+          {% if ticket.first_response_at %}<dt>Primeira resposta</dt><dd>{{ ticket.first_response_at|date:"d/m/Y H:i" }}</dd>{% endif %}
+          {% if ticket.resolved_at %}<dt>Resolvido em</dt><dd>{{ ticket.resolved_at|date:"d/m/Y H:i" }}</dd>{% endif %}
+          {% if ticket.closed_at %}<dt>Fechado em</dt><dd>{{ ticket.closed_at|date:"d/m/Y H:i" }}</dd>{% endif %}
+        </dl>
+      </section>
+    </aside>
+  </div>
+</article>

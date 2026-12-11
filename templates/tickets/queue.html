@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Fila de atendimento · ChamaOps{% endblock %}
+{% block content %}
+<h1>Fila de atendimento</h1>
+<form class="filters" method="get" hx-get="{% url 'queue' %}" hx-target="#resultado" hx-swap="outerHTML" hx-push-url="true" hx-trigger="submit, change, input changed delay:300ms from:#id_q">
+  {% for field in form %}
+  <div>
+    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {{ field }}
+  </div>
+  {% endfor %}
+  <noscript><button class="btn btn-primary" type="submit">Filtrar</button></noscript>
+</form>
+{% include "tickets/_table.html" %}
+{% endblock %}

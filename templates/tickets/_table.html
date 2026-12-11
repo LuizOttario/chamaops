@@ -1,0 +1,43 @@
+<section id="resultado" aria-live="polite">
+  {% if page.object_list %}
+  <p class="count">{{ page.paginator.count }} chamado{{ page.paginator.count|pluralize }}</p>
+  <div class="table-wrap">
+    <table class="grid">
+      <thead>
+        <tr>
+          <th scope="col">Prioridade</th>
+          <th scope="col">Chamado</th>
+          <th scope="col">Situação</th>
+          {% if show_requester %}<th scope="col">Solicitante</th>{% endif %}
+          <th scope="col">Técnico</th>
+          <th scope="col">Aberto em</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ticket in page %}
+        <tr>
+          <td><span class="prio prio-{{ ticket.priority }}">{{ ticket.get_priority_display }}</span></td>
+          <td>
+            <a class="ticket-link" href="{{ ticket.get_absolute_url }}">{{ ticket.title }}</a>
+            <small>{{ ticket.code }} · {{ ticket.category }}</small>
+          </td>
+          <td><span class="status status-{{ ticket.status }}">{{ ticket.get_status_display }}</span></td>
+          {% if show_requester %}<td>{{ ticket.requester }}<small>{{ ticket.unit }}</small></td>{% endif %}
+          <td>{{ ticket.technician|default_if_none:"Sem técnico" }}</td>
+          <td class="nowrap">{{ ticket.opened_at|date:"d/m/Y H:i" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if page.has_other_pages %}
+  <nav class="pager" aria-label="Páginas">
+    {% if page.has_previous %}<a href="{% querystring page=page.previous_page_number %}">Anterior</a>{% endif %}
+    <span>Página {{ page.number }} de {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a href="{% querystring page=page.next_page_number %}">Próxima</a>{% endif %}
+  </nav>
+  {% endif %}
+  {% else %}
+  <p class="empty">{{ empty|default:"Nenhum chamado com esses filtros." }}</p>
+  {% endif %}
+</section>

@@ -7,8 +7,9 @@
   <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
   <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <script src="{% static 'vendor/htmx/htmx.min.js' %}" defer></script>
 </head>
-<body>
+<body hx-on:htmx:response-error="alert('Não foi possível concluir. Atualize a página e tente de novo.')">
   {% block body %}
   <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
   <div class="shell">
@@ -16,7 +17,9 @@
       <a class="brand" href="{% url 'home' %}">Chama<span>Ops</span></a>
       {% with current=request.resolver_match.url_name %}
       <nav class="rail-nav" aria-label="Principal">
-        <a href="{% url 'home' %}"{% if current == "home" %} aria-current="page"{% endif %}>Início</a>
+        {% if user.is_support %}<a href="{% url 'queue' %}"{% if current == "queue" %} aria-current="page"{% endif %}>Fila de atendimento</a>{% endif %}
+        <a href="{% url 'my-tickets' %}"{% if current == "my-tickets" %} aria-current="page"{% endif %}>Meus chamados</a>
+        <a href="{% url 'ticket-open' %}"{% if current == "ticket-open" %} aria-current="page"{% endif %}>Abrir chamado</a>
         <a href="{% url 'profile' %}"{% if current == "profile" %} aria-current="page"{% endif %}>Meu perfil</a>
         {% if user.is_staff %}<a href="{% url 'admin:index' %}">Administração</a>{% endif %}
       </nav>

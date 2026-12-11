@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Abrir chamado · ChamaOps{% endblock %}
+{% block content %}
+<h1>Abrir chamado</h1>
+<form class="stack" method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  {% for error in form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endfor %}
+  {% for field in form %}{% include "tickets/_field.html" %}{% endfor %}
+  <div><button class="btn btn-primary" type="submit">Abrir chamado</button></div>
+</form>
+{% endblock %}
