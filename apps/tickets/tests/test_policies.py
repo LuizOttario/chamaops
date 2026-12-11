@@ -11,7 +11,7 @@ from .factories import TicketFactory, supervisor_of, technician_of
 pytestmark = pytest.mark.django_db
 
 A = Action
-TEAM = {A.CLASSIFY, A.COMMENT, A.ADD_NOTE}
+TEAM = {A.CLASSIFY, A.COMMENT, A.ADD_NOTE, A.LINK_EQUIPMENT}
 LEAD = TEAM | {A.ASSIGN, A.OVERRIDE_PRIORITY}
 WORK = {A.WAIT_USER, A.WAIT_THIRD_PARTY, A.RESOLVE, A.CANCEL}
 
