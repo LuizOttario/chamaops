@@ -9,8 +9,9 @@ Sistema de chamados e inventário de TI para empresas com várias filiais. Em de
 - Login por e-mail e quatro perfis de acesso, por unidade.
 - Chamados do início ao fim: abertura, fila, atendimento, comentários, notas internas, anexos e histórico.
 - Prioridade calculada por impacto e urgência.
+- Prazos (SLA) em horas de expediente, com feriados por filial e relógio que para enquanto o chamado aguarda alguém.
 
-**Próxima etapa:** prazos de atendimento (SLA).
+**Próxima etapa:** inventário de equipamentos.
 
 ## Como rodar
 
