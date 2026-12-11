@@ -4,6 +4,7 @@ from django.db.models.functions import Coalesce
 from django.utils.translation import gettext_lazy as _
 
 from apps.accounts.models import User
+from apps.sla.calculator import Situation
 
 from .models import Category, Comment, Level, Priority, Status, Ticket
 from .policies import assignable_technicians
@@ -131,6 +132,17 @@ class QueueFilterForm(StyledFormMixin, forms.Form):
         choices=[("", _("Todos")), ("me", _("Meus")), ("none", _("Sem técnico"))],
     )
 
+    sla = forms.ChoiceField(
+        label=_("Prazo"),
+        required=False,
+        choices=[
+            ("", _("Todos")),
+            (Situation.BREACHED, _("Violado")),
+            (Situation.AT_RISK, _("Em risco")),
+            (Situation.ON_TRACK, _("No prazo")),
+        ],
+    )
+
     def apply(self, tickets: QuerySet[Ticket], user: User) -> QuerySet[Ticket]:
         self.is_valid()  # um filtro inválido na URL é apenas ignorado
         data = self.cleaned_data
@@ -141,6 +153,8 @@ class QueueFilterForm(StyledFormMixin, forms.Form):
             tickets = tickets.filter(status=status)
         if priority := data.get("priority"):
             tickets = tickets.filter(priority=priority)
+        if sla := data.get("sla"):
+            tickets = tickets.filter(sla=sla)
         if technician := data.get("technician"):
             tickets = tickets.filter(technician=user if technician == "me" else None)
         if q := data.get("q"):

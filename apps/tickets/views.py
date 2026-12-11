@@ -6,7 +6,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.cache import patch_vary_headers
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
-from . import policies, services
+from . import policies, services, sla
 from .exceptions import TicketError
 from .forms import (
     AssignForm,
@@ -18,7 +18,7 @@ from .forms import (
     QueueFilterForm,
 )
 from .models import Attachment, Ticket
-from .transitions import Action
+from .transitions import PAUSED, Action
 
 PAGE_SIZE = 20
 ACTION_FORMS = {
@@ -42,8 +42,8 @@ def _page(request: HttpRequest, tickets):
 
 @require_safe
 def my_tickets(request: HttpRequest) -> HttpResponse:
-    page = _page(request, Ticket.objects.filter(requester=request.user))
-    return render(request, "tickets/my_tickets.html", {"page": page})
+    page = _page(request, sla.with_sla(Ticket.objects.filter(requester=request.user)))
+    return render(request, "tickets/my_tickets.html", {"page": page, "paused": PAUSED})
 
 
 @require_safe
@@ -51,9 +51,11 @@ def queue(request: HttpRequest) -> HttpResponse:
     if not request.user.is_support:
         raise PermissionDenied
     form = QueueFilterForm(request.GET)
-    page = _page(request, form.apply(policies.visible_tickets(request.user), request.user))
+    tickets = sla.with_sla(policies.visible_tickets(request.user))
+    page = _page(request, form.apply(tickets, request.user))
     template = "tickets/_table.html" if _is_htmx(request) else "tickets/queue.html"
-    response = render(request, template, {"page": page, "form": form, "show_requester": True})
+    context = {"page": page, "form": form, "show_requester": True, "paused": PAUSED}
+    response = render(request, template, context)
     patch_vary_headers(response, ["HX-Request"])
     return response
 
@@ -145,6 +147,8 @@ def _context(request: HttpRequest, code: str, **extra) -> dict:
     return {
         "ticket": ticket,
         "timeline": sorted(timeline, key=lambda item: item.created_at),
+        "deadlines": sla.summary(ticket),
+        "is_paused": ticket.status in PAUSED,
         "attachments": ticket.attachments.filter(comment=None),
         "actions": actions,
         "simple_actions": [

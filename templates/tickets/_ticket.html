@@ -82,6 +82,19 @@
       </section>
       {% endif %}
 
+      {% if deadlines %}
+      <section class="panel">
+        <h2>Prazos</h2>
+        {% for item in deadlines %}
+        <div class="deadline">
+          <p><strong>{{ item.label }}</strong> {% include "tickets/_sla.html" with situation=item.situation %}</p>
+          <progress class="sla-bar sla-bar-{{ item.situation }}" max="100" value="{{ item.percent }}" aria-label="{{ item.label }}: {{ item.percent }}% do prazo usado"></progress>
+          <p class="deadline-note">{{ item.spent }} de {{ item.target }} ({{ item.percent }}%){% if not item.is_done %}<br>{% if is_paused %}Relógio parado{% else %}{% if item.situation == "breached" %}Venceu{% else %}Vence{% endif %} em {{ item.due_at|date:"d/m/Y H:i" }}{% endif %}{% endif %}</p>
+        </div>
+        {% endfor %}
+      </section>
+      {% endif %}
+
       <section class="panel">
         <h2>Detalhes</h2>
         <dl class="facts">
