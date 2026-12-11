@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Painel · ChamaOps{% endblock %}
+{% block head %}
+  <script src="{% static 'vendor/chartjs/chart.umd.min.js' %}" defer></script>
+  <script src="{% static 'js/dashboard.js' %}" defer></script>
+{% endblock %}
+{% block content %}
+<h1>Painel</h1>
+<form class="filters filters-compact" method="get" hx-get="{% url 'dashboard' %}" hx-target="#painel" hx-swap="outerHTML" hx-push-url="true" hx-trigger="submit, change">
+  {% for field in form %}
+  <div>
+    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {{ field }}
+  </div>
+  {% endfor %}
+  <noscript><button class="btn btn-primary" type="submit">Filtrar</button></noscript>
+</form>
+{% include "dashboard/_content.html" %}
+{% endblock %}

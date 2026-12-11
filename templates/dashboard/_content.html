@@ -1,0 +1,31 @@
+<div id="painel">
+  {% if form.errors %}
+  <div class="alert alert-danger" role="alert">
+    {% for error in form.non_field_errors %}{{ error }}{% empty %}Confira as datas e a unidade.{% endfor %}
+  </div>
+  {% else %}
+  <h2 class="section-title">Agora</h2>
+  <dl class="tiles">
+    <div><dt>Abertos</dt><dd>{{ summary.open }}</dd></div>
+    <div><dt>Em risco</dt><dd>{{ summary.at_risk }}</dd></div>
+    <div><dt>Violados</dt><dd>{{ summary.breached }}</dd></div>
+  </dl>
+  <h2 class="section-title">No período</h2>
+  <dl class="tiles">
+    <div><dt>Primeira resposta</dt><dd>{% if summary.response_hours is None %}–{% else %}{{ summary.response_hours }} <small>h</small>{% endif %}</dd></div>
+    <div><dt>Resolução</dt><dd>{% if summary.resolution_hours is None %}–{% else %}{{ summary.resolution_hours }} <small>h</small>{% endif %}</dd></div>
+    <div><dt>SLA cumprido</dt><dd>{% if summary.sla_percent is None %}–{% else %}{{ summary.sla_percent }}<small>%</small>{% endif %}</dd></div>
+  </dl>
+  <p class="count">Tempos médios em horas corridas, contando noites e fins de semana.</p>
+  <div class="charts">
+    {% for name, title, type, unit in charts %}
+    <section class="panel" data-metric="{% url 'metrics' name %}{% querystring %}" data-type="{{ type }}" data-unit="{{ unit }}">
+      <h2>{{ title }}</h2>
+      <div class="chart-box"><canvas role="img" aria-label="{{ title }}. Os números estão na tabela abaixo."></canvas></div>
+      <p class="chart-message" role="status" hidden></p>
+      <details hidden><summary>Ver números</summary><div class="chart-table"></div></details>
+    </section>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>

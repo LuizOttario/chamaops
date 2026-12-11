@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
   <script src="{% static 'vendor/htmx/htmx.min.js' %}" defer></script>
+  {% block head %}{% endblock %}
 </head>
 <body hx-on:htmx:response-error="alert('Não foi possível concluir. Atualize a página e tente de novo.')">
   {% block body %}
@@ -17,6 +18,7 @@
       <a class="brand" href="{% url 'home' %}">Chama<span>Ops</span></a>
       {% with current=request.resolver_match.url_name %}
       <nav class="rail-nav" aria-label="Principal">
+        {% if user.can_see_dashboard %}<a href="{% url 'dashboard' %}"{% if current == "dashboard" %} aria-current="page"{% endif %}>Painel</a>{% endif %}
         {% if user.is_support %}<a href="{% url 'queue' %}"{% if current == "queue" %} aria-current="page"{% endif %}>Fila de atendimento</a>{% endif %}
         {% if user.is_support %}<a href="{% url 'equipment-list' %}"{% if current == "equipment-list" %} aria-current="page"{% endif %}>Inventário</a>{% endif %}
         <a href="{% url 'my-tickets' %}"{% if current == "my-tickets" %} aria-current="page"{% endif %}>Meus chamados</a>
