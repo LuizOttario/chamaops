@@ -45,8 +45,8 @@ def test_access(client, login, role, status):
 
 
 def test_anonymous_goes_to_login(client):
-    for address in [PAGE, url()]:
-        assert "/entrar/" in client.get(address)["Location"]
+    assert "/entrar/" in client.get(PAGE)["Location"]
+    assert client.get(url()).status_code == 401
 
 
 @pytest.mark.parametrize("name", METRICS)

@@ -1,5 +1,5 @@
 from django.core.exceptions import PermissionDenied
-from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
+from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
 from django.utils.cache import patch_vary_headers
 from django.views.decorators.http import require_safe
@@ -7,7 +7,7 @@ from django.views.decorators.http import require_safe
 from apps.core.http import is_htmx
 
 from .forms import DashboardFilterForm
-from .metrics import METRICS, Scope, summary
+from .metrics import Scope, summary
 
 # (indicador, título, tipo do gráfico, unidade do valor)
 CHARTS = [
@@ -21,15 +21,11 @@ CHARTS = [
 ]
 
 
-def _filter(request: HttpRequest) -> DashboardFilterForm:
-    if not request.user.can_see_dashboard:
-        raise PermissionDenied
-    return DashboardFilterForm(request.GET, user=request.user)
-
-
 @require_safe
 def dashboard(request: HttpRequest) -> HttpResponse:
-    form = _filter(request)
+    if not request.user.can_see_dashboard:
+        raise PermissionDenied
+    form = DashboardFilterForm(request.GET, user=request.user)
     context = {"form": form}
     if form.is_valid():
         context["summary"] = summary(Scope.build(request.user, **form.cleaned_data))
@@ -38,13 +34,3 @@ def dashboard(request: HttpRequest) -> HttpResponse:
     response = render(request, template, context)
     patch_vary_headers(response, ["HX-Request"])
     return response
-
-
-@require_safe
-def metrics(request: HttpRequest, name: str) -> JsonResponse:
-    form = _filter(request)
-    if name not in METRICS:
-        raise Http404
-    if not form.is_valid():
-        return JsonResponse({"errors": form.errors}, status=400)
-    return JsonResponse(METRICS[name](Scope.build(request.user, **form.cleaned_data)))

@@ -15,6 +15,7 @@ urlpatterns = [
     path("", include("apps.tickets.urls")),
     path("", include("apps.inventory.urls")),
     path("", include("apps.dashboard.urls")),
+    path("api/", include("apps.api.urls")),
     path("admin/", admin.site.urls),
 ]
 

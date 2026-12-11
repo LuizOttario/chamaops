@@ -1,6 +1,6 @@
 import os
 
-os.environ.setdefault("SECRET_KEY", "test-only")
+os.environ.setdefault("SECRET_KEY", "test-only-with-at-least-32-characters")
 
 from .base import *  # noqa: E402
 
