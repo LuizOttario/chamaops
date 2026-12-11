@@ -4,8 +4,13 @@
 
 Sistema de chamados e inventário de TI para empresas com várias filiais. Em desenvolvimento.
 
-**Pronto até agora:** login por e-mail, perfis de acesso, unidades e setores.
-**Próxima etapa:** abertura e atendimento de chamados.
+**Pronto até agora**
+
+- Login por e-mail e quatro perfis de acesso, por unidade.
+- Chamados do início ao fim: abertura, fila, atendimento, comentários, notas internas, anexos e histórico.
+- Prioridade calculada por impacto e urgência.
+
+**Próxima etapa:** prazos de atendimento (SLA).
 
 ## Como rodar
 
@@ -16,6 +21,8 @@ make up         # http://localhost:8000
 make superuser  # cria o primeiro administrador
 make test       # testes com cobertura
 ```
+
+Antes de abrir chamados, defina a unidade do seu usuário em Administração › Usuários.
 
 `make help` lista os outros comandos. Os e-mails enviados em desenvolvimento aparecem em http://localhost:8025.
 
