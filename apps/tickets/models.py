@@ -7,18 +7,13 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+from apps.sla.models import Priority
+
 
 class Level(models.TextChoices):
     HIGH = "high", _("Alto")
     MEDIUM = "medium", _("Médio")
     LOW = "low", _("Baixo")
-
-
-class Priority(models.TextChoices):
-    P1 = "P1", _("P1 Crítica")
-    P2 = "P2", _("P2 Alta")
-    P3 = "P3", _("P3 Média")
-    P4 = "P4", _("P4 Baixa")
 
 
 class Status(models.TextChoices):
@@ -93,6 +88,14 @@ class Ticket(models.Model):
         "organization.Unit", verbose_name=_("unidade"), on_delete=models.PROTECT
     )
     opened_at = models.DateTimeField(_("aberto em"), default=timezone.now)
+    # Prazos copiados da política: editá-la só afeta chamados novos. Nulos se não há SLA.
+    response_target_minutes = models.PositiveIntegerField(null=True, editable=False)
+    resolution_target_minutes = models.PositiveIntegerField(null=True, editable=False)
+    # Calculados a partir deles e gravados, para a fila e o painel filtrarem no banco.
+    response_risk_at = models.DateTimeField(null=True, editable=False)
+    response_due_at = models.DateTimeField(_("responder até"), null=True, editable=False)
+    resolution_risk_at = models.DateTimeField(null=True, editable=False)
+    resolution_due_at = models.DateTimeField(_("resolver até"), null=True, editable=False)
     first_response_at = models.DateTimeField(_("primeira resposta em"), null=True)
     resolved_at = models.DateTimeField(_("resolvido em"), null=True)
     closed_at = models.DateTimeField(_("fechado em"), null=True)

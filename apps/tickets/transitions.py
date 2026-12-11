@@ -1,10 +1,13 @@
 """O que pode acontecer em cada situação do chamado, sem olhar quem está pedindo."""
 
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+
+from apps.sla.calculator import Calendar
+from apps.sla.calendars import load_calendar
 
 from .models import Status, Ticket
 
@@ -61,15 +64,11 @@ TARGET_STATUS = {
 }
 
 
-def can_reopen_at(resolved_at: datetime, now: datetime) -> bool:
-    # shortcut: não considera feriados, usar o calendário do SLA quando ele existir (Fase 3)
-    deadline = timezone.localdate(resolved_at)
-    remaining = REOPEN_BUSINESS_DAYS
-    while remaining:
-        deadline += timedelta(days=1)
-        if deadline.weekday() < 5:
-            remaining -= 1
-    return timezone.localdate(now) <= deadline
+def can_reopen_at(resolved_at: datetime, now: datetime, calendar: Calendar | None) -> bool:
+    if calendar is None:
+        return True
+    last_day = calendar.add_business_days(timezone.localdate(resolved_at), REOPEN_BUSINESS_DAYS)
+    return timezone.localdate(now) <= last_day
 
 
 def state_allows(action: str, ticket: Ticket) -> bool:
@@ -84,6 +83,6 @@ def state_allows(action: str, ticket: Ticket) -> bool:
             return ticket.status not in FINISHED
         case Action.REOPEN:
             return ticket.status == Status.RESOLVED and can_reopen_at(
-                ticket.resolved_at, timezone.now()
+                ticket.resolved_at, timezone.now(), load_calendar(ticket.unit_id)
             )
     return TARGET_STATUS[action] in TRANSITIONS[ticket.status]

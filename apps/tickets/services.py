@@ -9,7 +9,7 @@ from django.utils import timezone
 
 from apps.accounts.models import User
 
-from . import policies
+from . import policies, sla
 from .exceptions import InvalidTransitionError, TicketError
 from .models import (
     Attachment,
@@ -63,6 +63,8 @@ def open_ticket(
         unit_id=requester.unit_id,
         opened_at=now,
     )
+    sla.retarget(ticket)
+    ticket.save()
     _log(ticket, requester, Field.STATUS, "", Status.NEW)
     _attach(ticket, requester, files)
     return ticket
@@ -172,6 +174,7 @@ def _set_status(ticket: Ticket, user: User | None, status: str, note: str = "") 
     now = timezone.now()
     if ticket.status in PAUSED:
         ticket.pauses.filter(ended_at=None).update(ended_at=now)
+        sla.refresh_deadlines(ticket)
     if status in PAUSED:
         TicketPause.objects.create(ticket=ticket, started_at=now)
     if status == Status.RESOLVED:
@@ -198,6 +201,8 @@ def _set_field(ticket: Ticket, user: User | None, field: str, value: str, note: 
     if old == value:
         return
     setattr(ticket, field, value)
+    if field == Field.PRIORITY:
+        sla.retarget(ticket)
     _log(ticket, user, field, old, value, note)
 
 
