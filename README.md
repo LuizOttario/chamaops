@@ -2,35 +2,109 @@
 
 [![CI](https://github.com/LuizOttario/chamaops/actions/workflows/ci.yml/badge.svg)](https://github.com/LuizOttario/chamaops/actions/workflows/ci.yml)
 
-Sistema de chamados e inventário de TI para empresas com várias filiais. Em desenvolvimento.
+Sistema de chamados e inventário de TI para empresas com várias filiais, feito com Django e PostgreSQL.
 
-**Pronto até agora**
+![Painel com chamados abertos, em risco e violados, tempos médios e gráficos por mês](docs/imagens/painel.png)
 
-- Login por e-mail e quatro perfis de acesso, por unidade.
-- Chamados do início ao fim: abertura, fila, atendimento, comentários, notas internas, anexos e histórico.
-- Prioridade calculada por impacto e urgência.
-- Prazos (SLA) em horas de expediente, com feriados por filial e relógio que para enquanto o chamado aguarda alguém.
-- Inventário por filial, com histórico de movimentações, alerta de garantia, importação e exportação em CSV e vínculo com os chamados.
+## Por que este projeto
 
-**Próxima etapa:** painel de indicadores.
+Sou analista de suporte de TI e estou migrando para o desenvolvimento com Python e Django. Escolhi um problema que conheço: prazos que só correm no expediente, chamados parados esperando o usuário, equipamentos que mudam de filial sem registro.
+
+O projeto está em desenvolvimento. Chamados, SLA, inventário e painel funcionam; o que falta está em [Próximos passos](#próximos-passos).
+
+## O que ele faz
+
+- **Chamados:** abertura, fila, atendimento, notas internas, anexos e histórico de cada mudança.
+- **SLA:** prazo em horas de expediente, com feriados por filial. O relógio para enquanto o chamado aguarda alguém.
+- **Inventário:** movimentações entre filiais, setores e responsáveis, alerta de garantia, importação e exportação em CSV.
+- **Painel:** indicadores por período e unidade, para supervisores e administradores.
+- **Quatro perfis:** solicitante, técnico, supervisor e administrador, cada um com o que pode ver e fazer.
+
+| Fila de atendimento | Detalhe do chamado |
+|---|---|
+| ![Fila com prioridade, situação e prazo de cada chamado](docs/imagens/fila.png) | ![Chamado com histórico, ações e prazos](docs/imagens/chamado.png) |
+
+## Destaques técnicos
+
+### Cálculo de SLA
+Um chamado aberto na sexta às 17h, com prazo de quatro horas e expediente das 8h às 18h, vence na segunda às 11h. Feriados e pausas também entram na conta. O cálculo é uma [função pura](apps/sla/calculator.py), sem banco, e os vencimentos ficam gravados para a fila [filtrar por SQL](apps/tickets/sla.py). [Decisão 0009](docs/decisoes/0009-calculo-do-sla.md)
+
+### Numeração sem repetição
+Dois chamados abertos no mesmo instante não podem receber o mesmo código. A linha do contador é travada com `select_for_update`, e um [teste](apps/tickets/tests/test_services.py) abre oito chamados em paralelo para provar. [Decisão 0008](docs/decisoes/0008-codigo-do-chamado.md)
+
+### Permissões em um lugar só
+Quem vê e quem faz o quê está em [policies.py](apps/tickets/policies.py). As telas apenas consultam. Um chamado que a pessoa não pode ver responde 404, para não confirmar que ele existe. [Decisão 0007](docs/decisoes/0007-permissoes-centralizadas.md)
+
+### Importação tudo ou nada
+O [CSV](apps/inventory/csv_files.py) é validado inteiro antes de gravar. Com um erro que seja, nada entra e todos são listados com o número da linha. A exportação neutraliza fórmulas que uma planilha executaria. [Decisão 0011](docs/decisoes/0011-importacao-de-inventario.md)
+
+### Painel sem N+1
+Os [indicadores](apps/dashboard/metrics.py) são agregados no PostgreSQL, e um [teste](apps/dashboard/tests/test_metrics.py) fixa quantas consultas cada um faz. [Decisão 0012](docs/decisoes/0012-indicadores-do-painel.md)
+
+## Arquitetura
+
+```mermaid
+flowchart LR
+    W[Telas<br>Django + HTMX] --> S[Serviços<br>regras de negócio]
+    A[Admin e comandos] --> S
+    W --> P[Políticas<br>permissões]
+    S --> P
+    S --> M[(PostgreSQL)]
+    W --> D[Indicadores<br>agregações]
+    D --> P
+    D --> M
+```
+
+As views recebem o pedido e mostram o resultado. Toda mudança de um chamado ou equipamento passa por um serviço, que confere a permissão, aplica a regra e registra o histórico na mesma transação.
+
+| App | Responsabilidade |
+|---|---|
+| [`accounts`](apps/accounts) | Login por e-mail e perfis |
+| [`organization`](apps/organization) | Unidades e setores |
+| [`sla`](apps/sla) | Políticas, expediente, feriados e cálculo dos prazos |
+| [`tickets`](apps/tickets) | Chamados |
+| [`inventory`](apps/inventory) | Equipamentos e movimentações |
+| [`dashboard`](apps/dashboard) | Indicadores |
+
+## Tecnologias
+
+| Camada | Escolha | Motivo |
+|---|---|---|
+| Back-end | Python 3.12, Django 5.2 | Versão do Django com suporte estendido ([0002](docs/decisoes/0002-django-lts.md)) |
+| Banco | PostgreSQL 16 | O mesmo em desenvolvimento, teste e CI ([0003](docs/decisoes/0003-postgresql-nos-testes.md)) |
+| Front-end | Templates, HTMX, Bootstrap, Chart.js | Interação sem um segundo projeto nem build ([0005](docs/decisoes/0005-templates-htmx-bootstrap.md)) |
+| Qualidade | pytest, Ruff, GitHub Actions | Lint, testes e imagem Docker a cada push |
+
+As outras escolhas, com as alternativas que descartei, estão em [docs/decisoes](docs/decisoes).
+
+## Testes
+
+São mais de 400 testes, com 99% de cobertura; o CI reprova abaixo de 85%. Eles cobrem as regras de negócio, as permissões de cada perfil e o número de consultas das telas principais.
+
+```bash
+make test
+```
 
 ## Como rodar
 
-Você precisa de Docker e Make.
+Requer Docker e Make.
 
 ```bash
 make up         # http://localhost:8000
 make superuser  # cria o primeiro administrador
-make test       # testes com cobertura
 ```
 
-Antes de abrir chamados, defina a unidade do seu usuário em Administração › Usuários.
+Antes de abrir chamados, defina a unidade do usuário em Administração › Usuários. `make help` lista os outros comandos.
 
-`make help` lista os outros comandos. Os e-mails enviados em desenvolvimento aparecem em http://localhost:8025.
+## Próximos passos
 
-## Decisões técnicas
+- API REST com JWT e documentação OpenAPI.
+- Alertas de SLA por e-mail, fechamento automático e pesquisa de satisfação, com Celery.
+- Demonstração on-line com dados fictícios.
 
-Cada escolha relevante está registrada em [docs/decisoes](docs/decisoes).
+## Autor
+
+Luiz Ottario · [github.com/LuizOttario](https://github.com/LuizOttario)
 
 ## Licença
 
