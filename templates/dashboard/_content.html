@@ -15,7 +15,7 @@
     <div><dt>Primeira resposta</dt><dd>{% if summary.response_hours is None %}–{% else %}{{ summary.response_hours }} <small>h</small>{% endif %}</dd></div>
     <div><dt>Resolução</dt><dd>{% if summary.resolution_hours is None %}–{% else %}{{ summary.resolution_hours }} <small>h</small>{% endif %}</dd></div>
     <div><dt>SLA cumprido</dt><dd>{% if summary.sla_percent is None %}–{% else %}{{ summary.sla_percent }}<small>%</small>{% endif %}</dd></div>
-    <div><dt>CSAT médio</dt><dd>{% if summary.csat is None %}–{% else %}{{ summary.csat }} <small>de 5 · {{ summary.csat_count }} resp.</small>{% endif %}</dd></div>
+    <div><dt>CSAT médio{% if summary.csat_count %} · {{ summary.csat_count }} resp.{% endif %}</dt><dd>{% if summary.csat is None %}–{% else %}{{ summary.csat }} <small>de 5</small>{% endif %}</dd></div>
   </dl>
   <p class="count">Tempos médios em horas corridas, contando noites e fins de semana.</p>
   <div class="charts">
