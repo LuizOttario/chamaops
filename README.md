@@ -108,7 +108,22 @@ make up         # http://localhost:8000
 make superuser  # cria o primeiro administrador
 ```
 
-Antes de abrir chamados, defina a unidade do usuário em Administração › Usuários. `make help` lista os outros comandos.
+Antes de abrir chamados com o seu administrador, defina a unidade dele em Administração › Usuários. `make help` lista os outros comandos.
+
+Para ver o sistema com movimento, use dados fictícios num banco vazio:
+
+```bash
+make demo
+```
+
+São três unidades e seis meses de chamados, gerados pelos próprios serviços ([decisão 0015](docs/decisoes/0015-dados-de-demonstracao.md)). A senha de todos é `chamaops-demo`:
+
+| Perfil | Login |
+|---|---|
+| Administrador | `admin@example.com` |
+| Supervisor | `supervisor.sp@example.com` (também `.cps` e `.cwb`) |
+| Técnico | `tecnico1.sp@example.com` |
+| Solicitante | `usuario1.sp@example.com` |
 
 Sobem também o worker e o beat do Celery, o Redis e o [Mailpit](http://localhost:8025), que recebe os e-mails enviados em desenvolvimento.
 
