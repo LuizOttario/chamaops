@@ -10,7 +10,7 @@ from apps.dashboard.metrics import METRICS, Scope
 from apps.inventory.models import Equipment
 from apps.inventory.tests.factories import EquipmentFactory
 from apps.organization.tests.factories import UnitFactory
-from apps.tickets.models import Status
+from apps.tickets.models import Rating, Status
 from apps.tickets.tests.factories import CategoryFactory, TicketFactory
 
 pytestmark = pytest.mark.django_db
@@ -204,7 +204,7 @@ def test_top_equipment_stops_at_ten(metric):
 
 @pytest.mark.parametrize(
     ("name", "queries"),
-    [(name, {"summary": 3, "timeline": 2}.get(name, 1)) for name in METRICS],
+    [(name, {"summary": 4, "timeline": 2}.get(name, 1)) for name in METRICS],
 )
 def test_queries_do_not_grow_with_the_data(metric, django_assert_num_queries, name, queries):
     for _ in range(8):
@@ -217,3 +217,11 @@ def test_queries_do_not_grow_with_the_data(metric, django_assert_num_queries, na
         )
     with django_assert_num_queries(queries):
         metric(name)
+
+
+def test_summary_csat_averages_ratings_answered_in_period(metric):
+    for score, answered in [(5, at(2, 3)), (4, at(2, 4)), (1, at(5, 1))]:
+        Rating.objects.create(ticket=solved(at(2, 1), at(2, 2)), score=score, created_at=answered)
+    result = metric("summary")
+    assert (result["csat"], result["csat_count"]) == (4.5, 2)
+    assert metric("summary", start=date(2026, 6, 1), end=date(2026, 6, 30))["csat"] is None

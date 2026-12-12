@@ -75,8 +75,13 @@ def summary(scope: Scope) -> dict:
     resolved = scope.resolved.aggregate(
         resolution=Avg(F("resolved_at") - F("opened_at")), **_sla_counts()
     )
+    csat = scope.tickets.filter(scope.within("rating__created_at")).aggregate(
+        value=Avg("rating__score"), count=Count("rating")
+    )
     return {
         **now,
+        "csat": csat["value"] and round(csat["value"], 1),
+        "csat_count": csat["count"],
         "response_hours": _hours(response["value"]),
         "resolution_hours": _hours(resolved["resolution"]),
         "sla_percent": _percent(resolved["on_time"], resolved["with_deadline"]),
