@@ -10,14 +10,15 @@ Sistema de chamados e inventário de TI para empresas com várias filiais, feito
 
 Sou analista de suporte de TI e estou migrando para o desenvolvimento com Python e Django. Escolhi um problema que conheço: prazos que só correm no expediente, chamados parados esperando o usuário, equipamentos que mudam de filial sem registro.
 
-O projeto está em desenvolvimento. Chamados, SLA, inventário, painel e API funcionam; o que falta está em [Próximos passos](#próximos-passos).
+O projeto está em desenvolvimento. Chamados, SLA, alertas, inventário, painel e API funcionam; o que falta está em [Próximos passos](#próximos-passos).
 
 ## O que ele faz
 
 - **Chamados:** abertura, fila, atendimento, notas internas, anexos e histórico de cada mudança.
 - **SLA:** prazo em horas de expediente, com feriados por filial. O relógio para enquanto o chamado aguarda alguém.
+- **Alertas e automação:** e-mail quando um prazo entra em risco ou vence, fechamento dos resolvidos que ninguém reabriu em 5 dias úteis e pesquisa de satisfação (CSAT) ao fechar.
 - **Inventário:** movimentações entre filiais, setores e responsáveis, alerta de garantia, importação e exportação em CSV.
-- **Painel:** indicadores por período e unidade, para supervisores e administradores.
+- **Painel:** indicadores por período e unidade, incluindo a nota média da pesquisa, para supervisores e administradores.
 - **API REST:** os mesmos chamados, inventário e indicadores, com login por JWT e documentação interativa.
 - **Quatro perfis:** solicitante, técnico, supervisor e administrador, cada um com o que pode ver e fazer.
 
@@ -45,6 +46,9 @@ Os [indicadores](apps/dashboard/metrics.py) são agregados no PostgreSQL, e um [
 ### API sem regra duplicada
 A [API](apps/api/views.py) chama os mesmos serviços e as mesmas permissões das telas, então as duas não divergem. Uma ação fora de hora, como resolver um chamado que ninguém assumiu, responde 409 com a explicação. [Decisão 0013](docs/decisoes/0013-api-rest.md)
 
+### Alerta que não se repete
+O beat roda a cada 5 minutos, mas cada prazo em risco ou vencido gera um e-mail só. Quem garante é uma [restrição única](apps/tickets/models.py) no banco, e não um `if`: vale até com dois workers ao mesmo tempo. Se o envio falhar, o registro é desfeito e a próxima rodada tenta de novo. [Decisão 0014](docs/decisoes/0014-tarefas-com-celery.md)
+
 ## Arquitetura
 
 ```mermaid
@@ -52,6 +56,8 @@ flowchart LR
     W[Telas<br>Django + HTMX] --> S[Serviços<br>regras de negócio]
     R[API REST] --> S
     A[Admin e comandos] --> S
+    C[Celery<br>worker e beat] --> S
+    C --> Q[(Redis)]
     W --> P[Políticas<br>permissões]
     S --> P
     S --> M[(PostgreSQL)]
@@ -78,6 +84,7 @@ As views recebem o pedido e mostram o resultado. Toda mudança de um chamado ou 
 |---|---|---|
 | Back-end | Python 3.12, Django 5.2 | Versão do Django com suporte estendido ([0002](docs/decisoes/0002-django-lts.md)) |
 | API | Django REST Framework, JWT, OpenAPI | Documentação gerada do próprio código ([0013](docs/decisoes/0013-api-rest.md)) |
+| Tarefas | Celery, Redis | Alertas e e-mails fora da requisição; o Redis também é o cache ([0014](docs/decisoes/0014-tarefas-com-celery.md)) |
 | Banco | PostgreSQL 16 | O mesmo em desenvolvimento, teste e CI ([0003](docs/decisoes/0003-postgresql-nos-testes.md)) |
 | Front-end | Templates, HTMX, Bootstrap, Chart.js | Interação sem um segundo projeto nem build ([0005](docs/decisoes/0005-templates-htmx-bootstrap.md)) |
 | Qualidade | pytest, Ruff, GitHub Actions | Lint, testes e imagem Docker a cada push |
@@ -86,7 +93,7 @@ As outras escolhas, com as alternativas que descartei, estão em [docs/decisoes]
 
 ## Testes
 
-São quase 500 testes, com 99% de cobertura; o CI reprova abaixo de 85%. Eles cobrem as regras de negócio, as permissões de cada perfil nas telas e na API, e o número de consultas das listagens.
+São mais de 500 testes, com 99% de cobertura; o CI reprova abaixo de 85%. Eles cobrem as regras de negócio, as permissões de cada perfil nas telas e na API, e o número de consultas das listagens.
 
 ```bash
 make test
@@ -102,6 +109,8 @@ make superuser  # cria o primeiro administrador
 ```
 
 Antes de abrir chamados, defina a unidade do usuário em Administração › Usuários. `make help` lista os outros comandos.
+
+Sobem também o worker e o beat do Celery, o Redis e o [Mailpit](http://localhost:8025), que recebe os e-mails enviados em desenvolvimento.
 
 ## API
 
@@ -123,7 +132,6 @@ curl -X POST localhost:8000/api/v1/tickets/CH-2026-00042/start/ -H 'Authorizatio
 
 ## Próximos passos
 
-- Alertas de SLA por e-mail, fechamento automático e pesquisa de satisfação, com Celery.
 - Demonstração on-line com dados fictícios.
 
 ## Autor
