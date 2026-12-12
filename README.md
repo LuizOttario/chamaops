@@ -10,7 +10,7 @@ Sistema de chamados e inventário de TI para empresas com várias filiais, feito
 
 Sou analista de suporte de TI e estou migrando para o desenvolvimento com Python e Django. Escolhi um problema que conheço: prazos que só correm no expediente, chamados parados esperando o usuário, equipamentos que mudam de filial sem registro.
 
-O projeto está em desenvolvimento. Chamados, SLA, alertas, inventário, painel e API funcionam; o que falta está em [Próximos passos](#próximos-passos).
+Para ver funcionando, o `make demo` cria uma empresa fictícia com seis meses de chamados ([Como rodar](#como-rodar)).
 
 ## O que ele faz
 
@@ -145,9 +145,11 @@ curl 'localhost:8000/api/v1/tickets/?sla=at_risk&ordering=priority' -H 'Authoriz
 curl -X POST localhost:8000/api/v1/tickets/CH-2026-00042/start/ -H 'Authorization: Bearer <access>'
 ```
 
-## Próximos passos
+## Ideias para continuar
 
-- Demonstração on-line com dados fictícios.
+- Avisar o solicitante por e-mail quando o chamado for resolvido.
+- Enviar anexos também pela API.
+- Publicar uma demonstração on-line, com os dados do `make demo` recriados toda noite.
 
 ## Autor
 
