@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
 # Os alvos dependem da ordem; sem isto, `make -j` os executaria em paralelo.
 .NOTPARALLEL:
-.PHONY: help up down logs shell migrate superuser test lint format
+.PHONY: help up down logs shell migrate superuser demo test lint format
 
 RUN := docker compose run --rm web
 
@@ -28,6 +28,9 @@ migrate: .env ## Aplica as migrations
 
 superuser: .env ## Cria um administrador
 	$(RUN) python manage.py createsuperuser
+
+demo: .env ## Cria dados fictícios num banco vazio (senha: chamaops-demo)
+	$(RUN) sh -c "python manage.py migrate && python manage.py seed_demo"
 
 test: .env ## Roda os testes com cobertura
 	$(RUN) pytest --cov

@@ -88,6 +88,7 @@ dependencies = [
     { name = "djangorestframework-simplejwt" },
     { name = "drf-spectacular" },
     { name = "drf-spectacular-sidecar" },
+    { name = "freezegun" },
     { name = "gunicorn" },
     { name = "psycopg", extra = ["binary"] },
     { name = "whitenoise" },
@@ -97,7 +98,6 @@ dependencies = [
 dev = [
     { name = "django-debug-toolbar" },
     { name = "factory-boy" },
-    { name = "freezegun" },
     { name = "pre-commit" },
     { name = "pytest" },
     { name = "pytest-cov" },
@@ -115,6 +115,7 @@ requires-dist = [
     { name = "djangorestframework-simplejwt", specifier = ">=5.5.1" },
     { name = "drf-spectacular", specifier = ">=0.30.0" },
     { name = "drf-spectacular-sidecar", specifier = ">=2026.10.1" },
+    { name = "freezegun", specifier = ">=1.5.5" },
     { name = "gunicorn", specifier = ">=27.0.1" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.10" },
     { name = "whitenoise", specifier = ">=6.12.0" },
@@ -124,7 +125,6 @@ requires-dist = [
 dev = [
     { name = "django-debug-toolbar", specifier = ">=9.0.0" },
     { name = "factory-boy", specifier = ">=3.3.3" },
-    { name = "freezegun", specifier = ">=1.5.5" },
     { name = "pre-commit", specifier = ">=4.7.0" },
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "pytest-cov", specifier = ">=7.1.0" },
