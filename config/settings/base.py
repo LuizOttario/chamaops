@@ -2,6 +2,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import environ
+from celery.schedules import crontab
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
@@ -92,6 +93,24 @@ MEDIA_ROOT = BASE_DIR / "media"
 EMAIL_CONFIG = env.email("EMAIL_URL", default="consolemail://")
 vars().update(EMAIL_CONFIG)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="ChamaOps <nao-responda@example.com>")
+# Endereço público, para os links dos e-mails enviados fora de uma requisição.
+SITE_URL = env("SITE_URL", default="http://localhost:8000")
+
+REDIS_URL = env("REDIS_URL", default="redis://redis:6379/0")
+CACHES = {
+    "default": {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": REDIS_URL}
+}
+
+CELERY_BROKER_URL = REDIS_URL
+CELERY_TIMEZONE = TIME_ZONE
+CELERY_TASK_ACKS_LATE = True  # se o worker cair no meio, a tarefa volta para a fila
+CELERY_BEAT_SCHEDULE = {
+    "sla-alerts": {"task": "apps.tickets.tasks.send_sla_alerts", "schedule": 300},
+    "close-resolved": {
+        "task": "apps.tickets.tasks.close_resolved_tickets",
+        "schedule": crontab(minute=0),
+    },
+}
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
@@ -110,7 +129,7 @@ REST_FRAMEWORK = {
     "DEFAULT_PAGINATION_CLASS": "apps.api.pagination.Pagination",
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "EXCEPTION_HANDLER": "apps.api.errors.handle_error",
-    # shortcut: cada processo conta os seus; um cache compartilhado (Redis) daria um limite só.
+    # Contados no cache do Redis: o limite vale para todos os processos juntos.
     "DEFAULT_THROTTLE_CLASSES": [
         "rest_framework.throttling.AnonRateThrottle",
         "rest_framework.throttling.UserRateThrottle",
