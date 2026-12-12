@@ -130,6 +130,11 @@ class CancelSerializer(serializers.Serializer):
     note = serializers.CharField(help_text="Motivo.")
 
 
+class RateSerializer(serializers.Serializer):
+    score = serializers.IntegerField(min_value=1, max_value=5, help_text="De 1 a 5.")
+    comment = serializers.CharField(required=False, default="", allow_blank=True)
+
+
 class ClassifySerializer(serializers.Serializer):
     impact = serializers.ChoiceField(choices=Level.choices)
     urgency = serializers.ChoiceField(choices=Level.choices)

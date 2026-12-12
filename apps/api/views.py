@@ -138,6 +138,10 @@ class TicketViewSet(
     def close(self, request: Request, code: str) -> Response:
         return self._change_status(Action.CLOSE)
 
+    @ticket_action("Avaliar o atendimento (CSAT)", serializers.RateSerializer)
+    def rate(self, request: Request, code: str) -> Response:
+        return self._run(services.rate, serializers.RateSerializer)
+
     @ticket_action("Cancelar", serializers.CancelSerializer)
     def cancel(self, request: Request, code: str) -> Response:
         return self._change_status(Action.CANCEL, serializers.CancelSerializer)

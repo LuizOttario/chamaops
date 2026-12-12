@@ -50,7 +50,7 @@ def has_permission(user: User, action: str, ticket: Ticket) -> bool:
             return leads(user, ticket)
         case Action.RESUME | Action.WAIT_USER | Action.WAIT_THIRD_PARTY | Action.RESOLVE:
             return handles(user, ticket)
-        case Action.REOPEN:
+        case Action.REOPEN | Action.RATE:
             return is_requester
         case Action.CLOSE:
             return is_requester or leads(user, ticket)

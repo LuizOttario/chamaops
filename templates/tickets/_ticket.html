@@ -17,6 +17,14 @@
         {% include "tickets/_attachments.html" with files=attachments %}
       </section>
 
+      {% if ticket.rating %}
+      <section class="panel">
+        <h2>Avaliação do atendimento</h2>
+        <p><strong>{{ ticket.rating.score }} de 5</strong> em <time datetime="{{ ticket.rating.created_at|date:'c' }}">{{ ticket.rating.created_at|date:"d/m/Y" }}</time></p>
+        {% if ticket.rating.comment %}<div class="prose">{{ ticket.rating.comment|linebreaks }}</div>{% endif %}
+      </section>
+      {% endif %}
+
       <section>
         <h2>Histórico</h2>
         <ol class="timeline">

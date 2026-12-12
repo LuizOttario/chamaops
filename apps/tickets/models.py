@@ -2,6 +2,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.urls import reverse
 from django.utils import timezone
@@ -226,3 +227,55 @@ class TicketPause(models.Model):
 
     def __str__(self) -> str:
         return f"{self.ticket_id}: {self.started_at} - {self.ended_at or ''}"
+
+
+class SLANotification(models.Model):
+    """Alerta de prazo já enviado. A restrição única impede o segundo aviso igual."""
+
+    class Kind(models.TextChoices):
+        RESPONSE = "response", _("Primeira resposta")
+        RESOLUTION = "resolution", _("Resolução")
+
+    class Situation(models.TextChoices):
+        AT_RISK = "at_risk", _("Em risco")
+        BREACHED = "breached", _("Violado")
+
+    ticket = models.ForeignKey(Ticket, on_delete=models.CASCADE, related_name="sla_notifications")
+    kind = models.CharField(_("prazo"), max_length=10, choices=Kind)
+    situation = models.CharField(_("situação"), max_length=10, choices=Situation)
+    sent_at = models.DateTimeField(_("enviado em"), default=timezone.now)
+
+    class Meta:
+        verbose_name = _("alerta de SLA")
+        verbose_name_plural = _("alertas de SLA")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["ticket", "kind", "situation"], name="one_sla_notification_each"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.ticket_id}: {self.kind} {self.situation}"
+
+
+class Rating(models.Model):
+    """Pesquisa de satisfação (CSAT): uma por chamado, respondida pelo solicitante."""
+
+    ticket = models.OneToOneField(Ticket, on_delete=models.CASCADE, related_name="rating")
+    score = models.PositiveSmallIntegerField(
+        _("nota"), validators=[MinValueValidator(1), MaxValueValidator(5)]
+    )
+    comment = models.TextField(_("comentário"), blank=True)
+    created_at = models.DateTimeField(_("respondida em"), default=timezone.now)
+
+    class Meta:
+        verbose_name = _("avaliação")
+        verbose_name_plural = _("avaliações")
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(score__gte=1, score__lte=5), name="rating_score_1_to_5"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.ticket_id}: {self.score}"

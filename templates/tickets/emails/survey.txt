@@ -1,0 +1,9 @@
+{% autoescape off %}Olá, {{ ticket.requester.first_name|default:ticket.requester }}.
+
+O chamado {{ ticket.code }} ({{ ticket.title }}) foi fechado.
+De 1 a 5, quanto você ficou satisfeito com o atendimento? Leva menos de um minuto:
+
+{{ url }}
+
+Obrigado!
+{% endautoescape %}

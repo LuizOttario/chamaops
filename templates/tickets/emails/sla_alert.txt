@@ -1,0 +1,9 @@
+{% autoescape off %}O chamado {{ ticket.code }} está com o prazo de {{ kind|lower }} {{ situation }}.
+
+{{ ticket.title }}
+Prioridade: {{ ticket.get_priority_display }}
+Prazo: {{ due_at|date:"d/m/Y H:i" }}
+Técnico: {{ ticket.technician|default:"ninguém ainda" }}
+
+{{ url }}
+{% endautoescape %}

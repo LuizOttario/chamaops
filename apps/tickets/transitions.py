@@ -9,7 +9,7 @@ from django.utils.translation import gettext_lazy as _
 from apps.sla.calculator import Calendar
 from apps.sla.calendars import load_calendar
 
-from .models import Status, Ticket
+from .models import Rating, Status, Ticket
 
 REOPEN_BUSINESS_DAYS = 5
 
@@ -45,6 +45,7 @@ class Action(models.TextChoices):
     WAIT_THIRD_PARTY = "wait-third-party", _("Aguardar terceiro")
     CLOSE = "close", _("Confirmar solução")
     REOPEN = "reopen", _("Reabrir")
+    RATE = "rate", _("Avaliar atendimento")
     CANCEL = "cancel", _("Cancelar chamado")
     LINK_EQUIPMENT = "link-equipment", _("Vincular equipamento")
     CLASSIFY = "classify", _("Corrigir classificação")
@@ -82,6 +83,10 @@ def state_allows(action: str, ticket: Ticket) -> bool:
             return ticket.status not in INACTIVE
         case Action.COMMENT | Action.ADD_NOTE:
             return ticket.status not in FINISHED
+        case Action.RATE:
+            return (
+                ticket.status == Status.CLOSED and not Rating.objects.filter(ticket=ticket).exists()
+            )
         case Action.REOPEN:
             return ticket.status == Status.RESOLVED and can_reopen_at(
                 ticket.resolved_at, timezone.now(), load_calendar(ticket.unit_id)

@@ -112,6 +112,18 @@ class CancelForm(StyledFormMixin, forms.Form):
     note = forms.CharField(label=_("Motivo"))
 
 
+class RateForm(StyledFormMixin, forms.Form):
+    score = forms.TypedChoiceField(
+        label=_("Nota"),
+        choices=[(n, n) for n in range(5, 0, -1)],
+        coerce=int,
+        help_text=_("5 é muito satisfeito; 1, nada satisfeito."),
+    )
+    comment = forms.CharField(
+        label=_("Comentário"), widget=forms.Textarea(attrs={"rows": 3}), required=False
+    )
+
+
 class QueueFilterForm(StyledFormMixin, forms.Form):
     ALL = "all"
 

@@ -1,16 +1,18 @@
 """Toda escrita em chamados passa por aqui: web, API e tarefas."""
 
 from collections.abc import Iterable
+from functools import partial
 
 from django.core.exceptions import PermissionDenied
 from django.core.files.base import File
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.accounts.models import User
 from apps.inventory.models import Equipment
 
-from . import policies, sla
+from . import emails, policies, sla, tasks
 from .exceptions import InvalidTransitionError, TicketError
 from .models import (
     Attachment,
@@ -18,6 +20,8 @@ from .models import (
     Comment,
     Level,
     Priority,
+    Rating,
+    SLANotification,
     Status,
     Ticket,
     TicketCounter,
@@ -26,6 +30,7 @@ from .models import (
 )
 from .priority import calculate_priority
 from .transitions import (
+    INACTIVE,
     PAUSED,
     REOPEN_BUSINESS_DAYS,
     TARGET_STATUS,
@@ -36,6 +41,7 @@ from .transitions import (
 from .validators import validate_attachment
 
 Field = TicketEvent.Field
+AUTO_CLOSE_NOTE = f"Fechado automaticamente: {REOPEN_BUSINESS_DAYS} dias úteis sem reabertura."
 
 
 @transaction.atomic
@@ -163,6 +169,51 @@ def add_comment(
     return comment
 
 
+@transaction.atomic
+def rate(*, ticket: Ticket, user: User, score: int, comment: str = "") -> Ticket:
+    ticket = _begin(ticket, user, Action.RATE)
+    Rating.objects.create(ticket=ticket, score=score, comment=comment.strip())
+    return ticket
+
+
+def close_resolved_tickets() -> int:
+    """Fecha os resolvidos cujo prazo para reabrir acabou. Devolve quantos fechou."""
+    closed = 0
+    for pk in Ticket.objects.filter(status=Status.RESOLVED).values_list("pk", flat=True):
+        with transaction.atomic():
+            ticket = Ticket.objects.select_for_update().get(pk=pk)
+            # Relido com o lock: o solicitante pode ter reaberto ou confirmado nesse meio-tempo.
+            if ticket.status == Status.RESOLVED and not state_allows(Action.REOPEN, ticket):
+                _set_status(ticket, None, Status.CLOSED, AUTO_CLOSE_NOTE)
+                closed += 1
+    return closed
+
+
+def send_sla_alerts() -> int:
+    """Avisa uma vez cada prazo que entrou em risco ou venceu. Devolve quantos avisos."""
+    alert = [SLANotification.Situation.AT_RISK, SLANotification.Situation.BREACHED]
+    tickets = sla.with_sla(Ticket.objects.exclude(status__in=INACTIVE)).filter(
+        Q(resolution_sla__in=alert) | Q(first_response_at=None, response_sla__in=alert)
+    )
+    sent = 0
+    for ticket in tickets.select_related("technician"):
+        for kind in SLANotification.Kind:
+            situation = getattr(ticket, f"{kind}_sla")
+            if situation not in alert or (
+                kind == SLANotification.Kind.RESPONSE and ticket.first_response_at
+            ):
+                continue
+            # Se o e-mail falhar, o registro é desfeito e a próxima rodada tenta de novo.
+            with transaction.atomic():
+                _, created = SLANotification.objects.get_or_create(
+                    ticket=ticket, kind=kind, situation=situation
+                )
+                if created:
+                    emails.send_sla_alert(ticket, kind, situation)
+                    sent += 1
+    return sent
+
+
 def _next_code(year: int) -> str:
     TicketCounter.objects.get_or_create(year=year)
     # O lock faz a segunda abertura simultânea esperar a primeira terminar.
@@ -178,6 +229,8 @@ def _begin(ticket: Ticket, user: User, action: str) -> Ticket:
     if not policies.has_permission(user, action, ticket):
         raise PermissionDenied
     if not state_allows(action, ticket):
+        if action == Action.RATE and ticket.status == Status.CLOSED:
+            raise InvalidTransitionError("Este chamado já foi avaliado.")
         if action == Action.REOPEN and ticket.status == Status.RESOLVED:
             raise InvalidTransitionError(
                 f"O prazo de {REOPEN_BUSINESS_DAYS} dias úteis para reabrir terminou."
@@ -206,6 +259,8 @@ def _set_status(ticket: Ticket, user: User | None, status: str, note: str = "") 
         ticket.resolved_at = None
     elif status == Status.CLOSED:
         ticket.closed_at = now
+        # Só depois de gravado: o worker precisa achar o chamado já fechado.
+        transaction.on_commit(partial(tasks.send_survey.delay, ticket.pk))
     _set_field(ticket, user, Field.STATUS, status, note)
     ticket.save()
 

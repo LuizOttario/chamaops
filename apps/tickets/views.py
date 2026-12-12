@@ -20,6 +20,7 @@ from .forms import (
     OpenTicketForm,
     OverridePriorityForm,
     QueueFilterForm,
+    RateForm,
 )
 from .models import Attachment, Ticket
 from .transitions import PAUSED, Action
@@ -31,6 +32,7 @@ ACTION_FORMS = {
     Action.LINK_EQUIPMENT: LinkEquipmentForm,
     Action.OVERRIDE_PRIORITY: OverridePriorityForm,
     Action.CANCEL: CancelForm,
+    Action.RATE: RateForm,
 }
 
 
@@ -102,6 +104,8 @@ def perform(request: HttpRequest, code: str, action: str) -> HttpResponse:
                 services.link_equipment(ticket=ticket, user=request.user, **data)
             case Action.OVERRIDE_PRIORITY:
                 services.override_priority(ticket=ticket, user=request.user, **data)
+            case Action.RATE:
+                services.rate(ticket=ticket, user=request.user, **data)
             case _:
                 services.change_status(ticket=ticket, user=request.user, action=action, **data)
     except TicketError as error:
@@ -132,7 +136,7 @@ def attachment(request: HttpRequest, pk: int) -> FileResponse:
 
 def _get_ticket(request: HttpRequest, code: str) -> Ticket:
     tickets = policies.visible_tickets(request.user).select_related(
-        "category__parent", "requester", "technician", "unit", "equipment"
+        "category__parent", "requester", "technician", "unit", "equipment", "rating"
     )
     return get_object_or_404(tickets, code=code)
 
@@ -171,7 +175,7 @@ def _context(request: HttpRequest, code: str, **extra) -> dict:
 
 
 def _initial(action: str, ticket: Ticket) -> dict:
-    if action == Action.CANCEL:
+    if action in {Action.CANCEL, Action.RATE}:
         return {}
     return {
         "technician": ticket.technician_id,
