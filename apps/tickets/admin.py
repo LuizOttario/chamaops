@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Category, Comment, Ticket, TicketEvent
+from .models import Category, Comment, Rating, SLANotification, Ticket, TicketEvent
 
 
 class ReadOnly:
@@ -39,3 +39,19 @@ class CategoryAdmin(admin.ModelAdmin):
     list_filter = ["parent"]
     list_select_related = ["parent"]
     search_fields = ["name"]
+
+
+@admin.register(Rating)
+class RatingAdmin(ReadOnly, admin.ModelAdmin):
+    list_display = ["ticket", "score", "created_at"]
+    list_filter = ["score", "ticket__unit"]
+    list_select_related = ["ticket"]
+    search_fields = ["ticket__code", "comment"]
+
+
+@admin.register(SLANotification)
+class SLANotificationAdmin(ReadOnly, admin.ModelAdmin):
+    list_display = ["ticket", "kind", "situation", "sent_at"]
+    list_filter = ["kind", "situation"]
+    list_select_related = ["ticket"]
+    search_fields = ["ticket__code"]
